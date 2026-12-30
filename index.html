@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#080b1b" />
+  <meta name="description" content="COSMIC DASHBOARD — dashboard produktivitas belajar dan keuangan pribadi." />
+  <title>COSMIC DASHBOARD</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap"
+    rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+
+<body>
+  <div id="cosmicTransition" class="cosmic-transition" aria-hidden="true"><div class="warp-ring"></div><span>ACCESS GRANTED</span></div>
+  <div class="space-bg" aria-hidden="true">
+    <div class="parallax-layer parallax-far" data-parallax="0.11">
+      <span class="nebula nebula-one"></span>
+      <span class="nebula nebula-two"></span>
+      <span class="stars stars-one"></span>
+      <span class="stars stars-two"></span>
+    </div>
+    <div class="parallax-layer parallax-mid" data-parallax="0.22">
+      <span class="orbital-engraving orbital-engraving-one"></span>
+      <span class="orbital-engraving orbital-engraving-two"></span>
+      <span class="coordinate-cross coordinate-cross-one"></span>
+      <span class="coordinate-cross coordinate-cross-two"></span>
+    </div>
+    <div class="space-grain"></div>
+  </div>
+
+  <!-- Login sederhana: PIN disimpan di browser, bukan autentikasi produksi. -->
+  <section id="loginScreen" class="login-screen">
+    <div class="login-card glass-card">
+      <div class="brand-mark large">✦</div>
+      <p class="eyebrow login-kicker">OBSERVATORY <span>／</span> PRIVATE SYSTEM 01</p>
+      <h1>COSMIC <span>DASHBOARD</span></h1>
+      <div class="login-orbit-caption"><i></i><span>PERSONAL COMMAND CENTER</span><i></i></div>
+      <p class="muted login-copy">Masuk untuk mengelola tugas, produktivitas, dan keuanganmu.</p>
+      <form id="loginForm" class="stack-form">
+        <label for="loginPin">PIN akses</label>
+        <div class="password-wrap">
+          <input id="loginPin" type="password" inputmode="numeric" maxlength="12" autocomplete="current-password"
+            placeholder="Masukkan PIN" required />
+          <button type="button" class="icon-button" id="togglePin" aria-label="Tampilkan PIN">◉</button>
+        </div>
+        <button class="btn btn-primary full-width" type="submit">Masuk ke Dashboard <span>→</span></button>
+        <p id="loginError" class="form-error" role="alert"></p>
+      </form>
+      <p class="tiny muted login-footnote">SECURE ENTRY <span>✦</span> YOUR PRIVATE ORBIT</p>
+    </div>
+  </section>
+
+  <div id="appShell" class="app-shell hidden">
+    <aside id="sidebar" class="sidebar glass-panel">
+      <div class="sidebar-brand">
+        <div class="brand-mark">✦</div>
+        <div><strong>COSMIC</strong><span>DASHBOARD</span></div>
+      </div>
+      <div class="sidebar-label">WORKSPACE</div>
+      <nav class="side-nav" aria-label="Navigasi utama">
+        <button class="nav-link active" data-page="dashboard"><span class="nav-icon">⌂</span>Dashboard</button>
+        <button class="nav-link" data-page="tasks"><span class="nav-icon">▤</span>Manajemen Tugas</button>
+        <button class="nav-link" data-page="study"><span class="nav-icon">◷</span>Performa Belajar</button>
+        <button class="nav-link" data-page="finance"><span class="nav-icon">◎</span>Manajemen Keuangan</button>
+        <button class="nav-link" data-page="activity"><span class="nav-icon">↗</span>Riwayat Aktivitas</button>
+        <button class="nav-link" data-page="settings"><span class="nav-icon">⚙</span>Pengaturan</button>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="focus-card">
+          <div class="focus-orb">✧</div><strong>Stay on course</strong>
+          <p>Langkah kecil hari ini membangun masa depan.</p>
+        </div>
+        <button id="logoutBtn" class="logout-button"><span>⇥</span> Keluar</button>
+      </div>
+    </aside>
+
+    <main class="main-area">
+      <header class="topbar">
+        <button id="mobileMenuBtn" class="icon-button mobile-menu" aria-label="Buka menu">☰</button>
+        <div class="breadcrumb"><span>WORKSPACE</span><b>/</b><strong id="pageBreadcrumb">Dashboard</strong></div>
+        <div class="topbar-right">
+          <div class="live-clock"><span class="live-dot"></span><span id="currentDate">—</span><strong
+              id="currentTime">—</strong></div>
+          <div class="avatar" id="userAvatar">U</div>
+        </div>
+      </header>
+
+      <div class="page-content">
+        <section id="page-dashboard" class="page-section active">
+          <div class="page-heading">
+            <div>
+              <p class="eyebrow">OVERVIEW / YOUR SPACE</p>
+              <h1>Dashboard <span class="gradient-text">Overview</span></h1>
+              <p class="muted" id="welcomeLine">Pantau progres dan jaga ritme harianmu.</p>
+            </div>
+            <div class="heading-date" id="dashboardDate">—</div>
+          </div>
+          <div class="stats-grid" id="dashboardStats">
+            <article class="stat-card glass-card">
+              <div class="stat-top"><span>Total Tugas</span><i>▤</i></div><strong
+                id="statTotalTasks">0</strong><small>Semua tugas tercatat</small>
+            </article>
+            <article class="stat-card glass-card">
+              <div class="stat-top"><span>Belum Selesai</span><i>◷</i></div><strong
+                id="statOpenTasks">0</strong><small>Perlu ditindaklanjuti</small>
+            </article>
+            <article class="stat-card glass-card">
+              <div class="stat-top"><span>Tugas Selesai</span><i>✓</i></div><strong
+                id="statDoneTasks">0</strong><small>Progres yang tercapai</small>
+            </article>
+            <article class="stat-card glass-card">
+              <div class="stat-top"><span>Dekat Deadline</span><i>⚑</i></div><strong
+                id="statDueTasks">0</strong><small>Deadline ≤ 2 hari</small>
+            </article>
+            <article class="stat-card glass-card accent-stat">
+              <div class="stat-top"><span>Jam Belajar</span><i>⌁</i></div><strong id="statStudyHours">0
+                jam</strong><small id="studyStatCaption">Total tercatat</small>
+            </article>
+            <article class="stat-card glass-card">
+              <div class="stat-top"><span>Pemasukan</span><i>↙</i></div><strong id="statIncome">Rp0</strong><small>Total
+                pemasukan</small>
+            </article>
+            <article class="stat-card glass-card">
+              <div class="stat-top"><span>Pengeluaran</span><i>↗</i></div><strong
+                id="statExpense">Rp0</strong><small>Total pengeluaran</small>
+            </article>
+            <article class="stat-card glass-card balance-stat">
+              <div class="stat-top"><span>Saldo Saat Ini</span><i>◈</i></div><strong
+                id="statBalance">Rp0</strong><small>Pemasukan − pengeluaran</small>
+            </article>
+          </div>
+          <div class="dashboard-grid">
+            <article class="glass-card panel-card urgent-panel">
+              <div class="panel-heading">
+                <div>
+                  <p class="eyebrow">PRIORITY RADAR</p>
+                  <h2>Tugas paling mendesak</h2>
+                </div><button class="text-button" data-go="tasks">Lihat semua →</button>
+              </div>
+              <div id="urgentTaskList" class="compact-list empty-state">Belum ada tugas. Tambahkan tugas pertamamu.
+              </div>
+            </article>
+            <article class="glass-card panel-card">
+              <div class="panel-heading">
+                <div>
+                  <p class="eyebrow">STUDY SIGNAL</p>
+                  <h2>Produktivitas belajar</h2>
+                </div><button class="text-button" data-go="study">Detail →</button>
+              </div>
+              <div class="chart-wrap small-chart"><canvas id="dashboardStudyChart"
+                  aria-label="Grafik produktivitas belajar" role="img"></canvas></div>
+              <div class="mini-insight" id="dashboardStudyInsight">Belum ada data belajar.</div>
+            </article>
+            <article class="glass-card panel-card">
+              <div class="panel-heading">
+                <div>
+                  <p class="eyebrow">RECENT SESSION</p>
+                  <h2>Belajar terakhir</h2>
+                </div><span class="subtle-icon">◷</span>
+              </div>
+              <div id="recentStudy" class="compact-list empty-state">Belum ada aktivitas belajar.</div>
+            </article>
+            <article class="glass-card panel-card">
+              <div class="panel-heading">
+                <div>
+                  <p class="eyebrow">CASH FLOW</p>
+                  <h2>Ringkasan keuangan</h2>
+                </div><button class="text-button" data-go="finance">Detail →</button>
+              </div>
+              <div id="financeSummary" class="finance-summary"></div>
+              <div class="budget-mini" id="budgetMini"></div>
+            </article>
+          </div>
+        </section>
+
+        <section id="page-tasks" class="page-section">
+          <div class="page-heading">
+            <div>
+              <p class="eyebrow">MISSION CONTROL / TASKS</p>
+              <h1>Manajemen <span class="gradient-text">Tugas</span></h1>
+              <p class="muted">Atur deadline, prioritas, dan progres pekerjaan sekolah.</p>
+            </div><button class="btn btn-primary" id="addTaskBtn">＋ Tambah Tugas</button>
+          </div>
+          <div class="toolbar glass-card">
+            <div class="search-box"><span>⌕</span><input id="taskSearch" type="search"
+                placeholder="Cari judul, mapel, atau deskripsi..." /></div><select id="taskSubjectFilter">
+              <option value="">Semua mata pelajaran</option>
+            </select><select id="taskPriorityFilter">
+              <option value="">Semua prioritas</option>
+              <option>Rendah</option>
+              <option>Sedang</option>
+              <option>Tinggi</option>
+              <option>Mendesak</option>
+            </select><select id="taskStatusFilter">
+              <option value="">Semua status</option>
+              <option value="Belum dikerjakan">Belum dikerjakan</option>
+              <option value="Sedang dikerjakan">Sedang dikerjakan</option>
+              <option value="Selesai">Selesai</option>
+            </select><select id="taskSort">
+              <option value="deadline-asc">Deadline terdekat</option>
+              <option value="deadline-desc">Deadline terjauh</option>
+              <option value="priority-desc">Prioritas tertinggi</option>
+              <option value="newest">Terbaru ditambahkan</option>
+            </select>
+          </div>
+          <div class="section-subheading">
+            <h2>Daftar tugas</h2><span class="counter-pill" id="taskCountLabel">0 tugas</span>
+          </div>
+          <div id="taskList" class="task-grid"></div>
+        </section>
+
+        <section id="page-study" class="page-section">
+          <div class="page-heading">
+            <div>
+              <p class="eyebrow">PERFORMANCE LAB / STUDY</p>
+              <h1>Performa <span class="gradient-text">Belajar</span></h1>
+              <p class="muted">Catat sesi belajar dan evaluasi konsistensi berdasarkan data nyata.</p>
+            </div><button class="btn btn-primary" id="addStudyBtn">＋ Catat Belajar</button>
+          </div>
+          <div class="stats-grid study-stats">
+            <article class="stat-card glass-card">
+              <div class="stat-top"><span>Hari Ini</span><i>◷</i></div><strong id="studyToday">0
+                jam</strong><small>Durasi belajar hari ini</small>
+            </article>
+            <article class="stat-card glass-card">
+              <div class="stat-top"><span>Minggu Ini</span><i>▦</i></div><strong id="studyWeek">0
+                jam</strong><small>Senin sampai Minggu</small>
+            </article>
+            <article class="stat-card glass-card">
+              <div class="stat-top"><span>Bulan Ini</span><i>◫</i></div><strong id="studyMonth">0
+                jam</strong><small>Akumulasi bulan berjalan</small>
+            </article>
+            <article class="stat-card glass-card">
+              <div class="stat-top"><span>Rata-rata / Hari</span><i>⌁</i></div><strong id="studyAverage">0
+                jam</strong><small>Hari dengan sesi belajar</small>
+            </article>
+          </div>
+          <div class="insight-row">
+            <article class="glass-card insight-card"><span class="insight-icon">✧</span>
+              <div><small>MATA PELAJARAN TERATAS</small><strong id="topSubject">Belum ada data</strong><span
+                  id="topSubjectMeta" class="muted">Catat sesi belajar pertamamu.</span></div>
+            </article>
+            <article class="glass-card insight-card"><span class="insight-icon">↗</span>
+              <div><small>TREN PRODUKTIVITAS</small><strong id="studyTrend">Belum tersedia</strong><span
+                  id="studyTrendMeta" class="muted">Dibutuhkan data sesi belajar.</span></div>
+            </article>
+          </div>
+          <div class="charts-grid">
+            <article class="glass-card panel-card chart-panel">
+              <div class="panel-heading">
+                <div>
+                  <p class="eyebrow">DAILY TRACKER</p>
+                  <h2>Jam belajar harian</h2>
+                </div><select id="studyDailyRange">
+                  <option value="7">7 hari</option>
+                  <option value="14">14 hari</option>
+                  <option value="30" selected>30 hari</option>
+                </select>
+              </div>
+              <div class="chart-wrap"><canvas id="studyDailyChart"></canvas></div>
+            </article>
+            <article class="glass-card panel-card chart-panel">
+              <div class="panel-heading">
+                <div>
+                  <p class="eyebrow">WEEKLY COMPARISON</p>
+                  <h2>Belajar mingguan</h2>
+                </div>
+              </div>
+              <div class="chart-wrap"><canvas id="studyWeeklyChart"></canvas></div>
+            </article>
+            <article class="glass-card panel-card chart-panel">
+              <div class="panel-heading">
+                <div>
+                  <p class="eyebrow">MONTHLY OVERVIEW</p>
+                  <h2>Belajar bulanan</h2>
+                </div>
+              </div>
+              <div class="chart-wrap"><canvas id="studyMonthlyChart"></canvas></div>
+            </article>
+            <article class="glass-card panel-card chart-panel">
+              <div class="panel-heading">
+                <div>
+                  <p class="eyebrow">OHLC STUDY RHYTHM</p>
+                  <h2>Candlestick sesi belajar</h2>
+                </div>
+              </div>
+              <div class="chart-wrap"><canvas id="studyCandleChart"></canvas></div>
+              <p class="chart-note">Open = sesi pertama · High = sesi terlama · Low = sesi terpendek · Close = sesi
+                terakhir. Satuan: jam.</p>
+            </article>
+          </div>
+          <article class="glass-card panel-card table-panel">
+            <div class="panel-heading">
+              <div>
+                <p class="eyebrow">SESSION LOG</p>
+                <h2>Riwayat belajar</h2>
+              </div><span class="counter-pill" id="studyHistoryCount">0 sesi</span>
+            </div>
+            <div class="table-scroll">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Tanggal</th>
+                    <th>Mata pelajaran</th>
+                    <th>Kegiatan</th>
+                    <th>Waktu</th>
+                    <th>Durasi</th>
+                    <th>Catatan</th>
+                    <th>Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="studyHistoryBody"></tbody>
+              </table>
+            </div>
+          </article>
+        </section>
+
+        <section id="page-finance" class="page-section">
+          <div class="page-heading">
+            <div>
+              <p class="eyebrow">PERSONAL TREASURY / FINANCE</p>
+              <h1>Manajemen <span class="gradient-text">Keuangan</span></h1>
+              <p class="muted">Pantau arus kas dan kendalikan anggaran secara terukur.</p>
+            </div><button class="btn btn-primary" id="addTransactionBtn">＋ Tambah Transaksi</button>
+          </div>
+          <div class="stats-grid finance-stats">
+            <article class="stat-card glass-card">
+              <div class="stat-top"><span>Total Pemasukan</span><i>↙</i></div><strong
+                id="financeIncome">Rp0</strong><small>Seluruh transaksi masuk</small>
+            </article>
+            <article class="stat-card glass-card">
+              <div class="stat-top"><span>Total Pengeluaran</span><i>↗</i></div><strong
+                id="financeExpense">Rp0</strong><small>Seluruh transaksi keluar</small>
+            </article>
+            <article class="stat-card glass-card balance-stat">
+              <div class="stat-top"><span>Saldo Saat Ini</span><i>◈</i></div><strong
+                id="financeBalance">Rp0</strong><small>Saldo bersih tercatat</small>
+            </article>
+            <article class="stat-card glass-card">
+              <div class="stat-top"><span>Pengeluaran Hari Ini</span><i>◷</i></div><strong
+                id="expenseToday">Rp0</strong><small id="expenseAverage">Rata-rata harian: Rp0</small>
+            </article>
+          </div>
+          <div class="budget-section glass-card panel-card">
+            <div class="panel-heading">
+              <div>
+                <p class="eyebrow">BUDGET CONTROL</p>
+                <h2>Kontrol anggaran</h2>
+              </div><button class="text-button" data-go="settings">Atur anggaran →</button>
+            </div>
+            <div id="budgetCards" class="budget-grid"></div>
+          </div>
+          <div class="charts-grid finance-charts">
+            <article class="glass-card panel-card chart-panel">
+              <div class="panel-heading">
+                <div>
+                  <p class="eyebrow">DAILY SPENDING</p>
+                  <h2>Pengeluaran harian</h2>
+                </div><span class="counter-pill">30 hari</span>
+              </div>
+              <div class="chart-wrap"><canvas id="financeDailyExpenseChart"></canvas></div>
+            </article>
+            <article class="glass-card panel-card chart-panel">
+              <div class="panel-heading">
+                <div>
+                  <p class="eyebrow">WEEKLY SPENDING</p>
+                  <h2>Pengeluaran mingguan</h2>
+                </div>
+              </div>
+              <div class="chart-wrap"><canvas id="financeWeeklyExpenseChart"></canvas></div>
+            </article>
+            <article class="glass-card panel-card chart-panel">
+              <div class="panel-heading">
+                <div>
+                  <p class="eyebrow">MONTHLY SPENDING</p>
+                  <h2>Pengeluaran bulanan</h2>
+                </div>
+              </div>
+              <div class="chart-wrap"><canvas id="financeMonthlyExpenseChart"></canvas></div>
+            </article>
+            <article class="glass-card panel-card chart-panel">
+              <div class="panel-heading">
+                <div>
+                  <p class="eyebrow">CASH FLOW</p>
+                  <h2>Pemasukan vs pengeluaran</h2>
+                </div><select id="financeTrendRange">
+                  <option value="7">7 hari</option>
+                  <option value="30" selected>30 hari</option>
+                </select>
+              </div>
+              <div class="chart-wrap"><canvas id="financeFlowChart"></canvas></div>
+            </article>
+            <article class="glass-card panel-card chart-panel">
+              <div class="panel-heading">
+                <div>
+                  <p class="eyebrow">SPENDING MAP</p>
+                  <h2>Kategori pengeluaran</h2>
+                </div>
+              </div>
+              <div class="chart-wrap"><canvas id="financeCategoryChart"></canvas></div>
+            </article>
+            <article class="glass-card panel-card chart-panel">
+              <div class="panel-heading">
+                <div>
+                  <p class="eyebrow">BALANCE HISTORY</p>
+                  <h2>Perkembangan saldo</h2>
+                </div>
+              </div>
+              <div class="chart-wrap"><canvas id="financeBalanceChart"></canvas></div>
+            </article>
+            <article class="glass-card panel-card chart-panel">
+              <div class="panel-heading">
+                <div>
+                  <p class="eyebrow">OHLC BALANCE</p>
+                  <h2>Candlestick saldo</h2>
+                </div>
+              </div>
+              <div class="chart-wrap"><canvas id="financeCandleChart"></canvas></div>
+              <p class="chart-note">Open = saldo awal periode · High/Low = saldo tertinggi/terendah · Close = saldo
+                akhir periode.</p>
+            </article>
+          </div>
+          <div class="analysis-grid">
+            <article class="glass-card panel-card">
+              <div class="panel-heading">
+                <div>
+                  <p class="eyebrow">SPENDING ANALYSIS</p>
+                  <h2>Analisis pengeluaran</h2>
+                </div>
+              </div>
+              <div id="spendingAnalysis" class="analysis-list"></div>
+            </article>
+            <article class="glass-card panel-card">
+              <div class="panel-heading">
+                <div>
+                  <p class="eyebrow">PERIOD COMPARISON</p>
+                  <h2>Perbandingan periode</h2>
+                </div>
+              </div>
+              <div id="periodComparison" class="comparison-list"></div>
+            </article>
+          </div>
+          <article class="glass-card panel-card table-panel">
+            <div class="panel-heading">
+              <div>
+                <p class="eyebrow">TRANSACTION LOG</p>
+                <h2>Riwayat transaksi</h2>
+              </div><span class="counter-pill" id="transactionCount">0 transaksi</span>
+            </div>
+            <div class="toolbar table-toolbar">
+              <div class="search-box"><span>⌕</span><input id="transactionSearch" type="search"
+                  placeholder="Cari transaksi..." /></div><select id="transactionTypeFilter">
+                <option value="">Semua jenis</option>
+                <option value="Pemasukan">Pemasukan</option>
+                <option value="Pengeluaran">Pengeluaran</option>
+              </select><select id="transactionCategoryFilter">
+                <option value="">Semua kategori</option>
+                <option>Makanan</option>
+                <option>Transportasi</option>
+                <option>Pendidikan</option>
+                <option>Kebutuhan pribadi</option>
+                <option>Tabungan</option>
+                <option>Hiburan</option>
+                <option>Lainnya</option>
+              </select><input id="transactionFrom" type="date" aria-label="Dari tanggal" /><input id="transactionTo"
+                type="date" aria-label="Sampai tanggal" />
+            </div>
+            <div class="table-scroll">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Tanggal</th>
+                    <th>Transaksi</th>
+                    <th>Jenis</th>
+                    <th>Kategori</th>
+                    <th>Nominal</th>
+                    <th>Catatan</th>
+                    <th>Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="transactionTableBody"></tbody>
+              </table>
+            </div>
+          </article>
+        </section>
+
+        <section id="page-activity" class="page-section">
+          <div class="page-heading">
+            <div>
+              <p class="eyebrow">SYSTEM LOG / TIMELINE</p>
+              <h1>Riwayat <span class="gradient-text">Aktivitas</span></h1>
+              <p class="muted">Jejak perubahan yang tercatat di dashboard ini.</p>
+            </div><button class="btn btn-secondary" id="clearActivityBtn">Bersihkan Riwayat</button>
+          </div>
+          <article class="glass-card panel-card activity-panel">
+            <div class="panel-heading">
+              <div>
+                <p class="eyebrow">LATEST EVENTS</p>
+                <h2>Aktivitas terbaru</h2>
+              </div><span class="counter-pill" id="activityCount">0 aktivitas</span>
+            </div>
+            <div id="activityTimeline" class="timeline"></div>
+          </article>
+        </section>
+
+        <section id="page-settings" class="page-section">
+          <div class="page-heading">
+            <div>
+              <p class="eyebrow">CONTROL ROOM / PREFERENCES</p>
+              <h1>Pengaturan <span class="gradient-text">Sistem</span></h1>
+              <p class="muted">Personalisasi dashboard dan kelola salinan datamu.</p>
+            </div>
+          </div>
+          <div class="settings-grid">
+            <article class="glass-card panel-card">
+              <div class="panel-heading">
+                <div>
+                  <p class="eyebrow">PROFILE</p>
+                  <h2>Profil pengguna</h2>
+                </div>
+              </div>
+              <form id="profileForm" class="settings-form"><label>Nama pengguna<input id="settingName" maxlength="40"
+                    placeholder="Nama pengguna" required /></label><label>Tema tampilan<select id="settingTheme">
+                    <option value="cosmic">Cosmic (biru-ungu)</option>
+                    <option value="midnight">Midnight (gelap)</option>
+                  </select></label><label>Format tanggal<select id="settingDateFormat">
+                    <option value="long">Panjang (26 November 2026)</option>
+                    <option value="short">Singkat (26/11/2026)</option>
+                  </select></label><button class="btn btn-primary" type="submit">Simpan Profil</button></form>
+            </article>
+            <article class="glass-card panel-card">
+              <div class="panel-heading">
+                <div>
+                  <p class="eyebrow">BUDGET LIMITS</p>
+                  <h2>Atur anggaran</h2>
+                </div>
+              </div>
+              <form id="budgetForm" class="settings-form"><label>Anggaran harian (Rp)<input id="budgetDaily"
+                    type="number" min="0" step="1000" placeholder="Contoh: 50000" /></label><label>Anggaran mingguan
+                  (Rp)<input id="budgetWeekly" type="number" min="0" step="1000"
+                    placeholder="Contoh: 300000" /></label><label>Anggaran bulanan (Rp)<input id="budgetMonthly"
+                    type="number" min="0" step="1000" placeholder="Contoh: 1000000" /></label>
+                <p class="tiny muted">Peringatan muncul saat pemakaian mencapai 80% atau lebih dari anggaran.</p><button
+                  class="btn btn-primary" type="submit">Simpan Anggaran</button>
+              </form>
+            </article>
+            <article class="glass-card panel-card">
+              <div class="panel-heading">
+                <div>
+                  <p class="eyebrow">ACCESS CONTROL</p>
+                  <h2>Ubah PIN login</h2>
+                </div>
+              </div>
+              <form id="pinForm" class="settings-form"><label>PIN saat ini<input id="oldPin" type="password"
+                    inputmode="numeric" required /></label><label>PIN baru<input id="newPin" type="password"
+                    inputmode="numeric" minlength="4" maxlength="12" required /></label><label>Konfirmasi PIN baru<input
+                    id="confirmPin" type="password" inputmode="numeric" minlength="4" maxlength="12"
+                    required /></label><button class="btn btn-primary" type="submit">Perbarui PIN</button>
+                <p class="security-note">⚠ PIN frontend disimpan di LocalStorage dan dapat diperiksa melalui browser.
+                  Jangan gunakan untuk melindungi data sensitif atau penggunaan produksi.</p>
+              </form>
+            </article>
+            <article class="glass-card panel-card">
+              <div class="panel-heading">
+                <div>
+                  <p class="eyebrow">DATA MANAGEMENT</p>
+                  <h2>Ekspor & impor data</h2>
+                </div>
+              </div>
+              <div class="settings-form">
+                <p class="muted small-text">Simpan cadangan seluruh tugas, sesi belajar, transaksi, aktivitas, dan
+                  pengaturan dalam satu file JSON.</p>
+                <div class="button-row"><button id="exportJsonBtn" class="btn btn-secondary">↓ Ekspor
+                    JSON</button><button id="exportCsvBtn" class="btn btn-secondary">↓ Ekspor CSV</button></div><label
+                  class="file-picker">Impor cadangan JSON<input id="importJsonInput" type="file"
+                    accept="application/json,.json" /></label>
+                <p class="tiny muted">Impor akan mengganti data lokal yang ada. Ekspor cadangan dahulu sebelum
+                  melanjutkan.</p>
+              </div>
+            </article>
+            <article class="glass-card panel-card cloud-panel">
+              <div class="panel-heading">
+                <div>
+                  <p class="eyebrow">CLOUD SYNC</p>
+                  <h2>Sinkronisasi antarperangkat</h2>
+                </div>
+              </div>
+              <p class="muted small-text">Hubungkan database Supabase agar tugas, sesi belajar, transaksi, aktivitas, dan pengaturan dapat diakses dari perangkat lain. Data tetap disimpan lokal sebagai cadangan saat offline.</p>
+              <form id="cloudConfigForm" class="settings-form">
+                <label>Supabase Project URL<input id="supabaseUrl" type="url" placeholder="https://project-id.supabase.co" autocomplete="url" required /></label>
+                <label>Supabase publishable / anon key<input id="supabaseAnonKey" type="password" placeholder="Tempel public anon key di sini" autocomplete="off" required /></label>
+                <button class="btn btn-secondary" type="submit">Simpan konfigurasi cloud</button>
+              </form>
+              <div class="cloud-divider"></div>
+              <form id="cloudAuthForm" class="settings-form" onsubmit="return false">
+                <label>Email akun cloud<input id="cloudEmail" type="email" placeholder="nama@email.com" autocomplete="email" required /></label>
+                <label>Password akun cloud<input id="cloudPassword" type="password" minlength="8" placeholder="Minimal 8 karakter" autocomplete="current-password" required /></label>
+                <div class="button-row cloud-actions">
+                  <button id="cloudSignUpBtn" class="btn btn-secondary" type="button">Buat akun</button>
+                  <button id="cloudSignInBtn" class="btn btn-primary" type="button">Masuk & sinkronkan</button>
+                </div>
+              </form>
+              <div class="button-row cloud-actions cloud-management-actions">
+                <button id="cloudSyncBtn" class="btn btn-secondary" type="button">↻ Sinkronkan sekarang</button>
+                <button id="cloudSignOutBtn" class="btn btn-secondary" type="button">Keluar akun cloud</button>
+              </div>
+              <p id="cloudStatus" class="cloud-status" data-state="info" role="status" aria-live="polite">Cloud belum dikonfigurasi. Data saat ini hanya tersimpan di browser ini.</p>
+              <p class="security-note">Gunakan hanya <strong>publishable/anon key</strong> dari Supabase, jangan pernah menempelkan service_role key. PIN lokal bukan akun cloud dan tidak melindungi data di server.</p>
+            </article>
+            <article class="glass-card panel-card danger-panel">
+              <div class="panel-heading">
+                <div>
+                  <p class="eyebrow">DANGER ZONE</p>
+                  <h2>Hapus seluruh data</h2>
+                </div>
+              </div>
+              <p class="muted small-text">Tindakan ini menghapus semua tugas, sesi belajar, transaksi, riwayat
+                aktivitas, dan anggaran dari browser ini.</p><button id="deleteAllBtn" class="btn btn-danger">Hapus
+                Semua Data</button>
+            </article>
+          </div>
+          <div class="storage-note"><span>◈</span>
+            <p><strong>Penyimpanan lokal + cloud opsional.</strong> LocalStorage tetap menjadi cadangan di perangkat ini. Sinkronisasi lintas perangkat aktif setelah konfigurasi Supabase, akun cloud, dan tabel database disiapkan.</p>
+          </div>
+        </section>
+      </div>
+      <footer class="footer"><span>✦ COSMIC DASHBOARD</span><span>Built for focus, progress, and clarity.</span>
+      </footer>
+    </main>
+  </div>
+
+  <!-- Modal dinamis untuk tambah/edit data -->
+  <div id="modalBackdrop" class="modal-backdrop hidden" role="presentation">
+    <section id="formModal" class="form-modal glass-card" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <div class="modal-heading">
+        <div>
+          <p class="eyebrow">DATA ENTRY</p>
+          <h2 id="modalTitle">Tambah Data</h2>
+        </div><button id="closeModalBtn" class="icon-button" aria-label="Tutup">✕</button>
+      </div>
+      <form id="dynamicForm" class="modal-form"></form>
+    </section>
+  </div>
+  <div id="toastRegion" class="toast-region" aria-live="polite" aria-atomic="true"></div>
+  <script src="script.js"></script>
+</body>
+
+</html>
